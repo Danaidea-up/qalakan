@@ -14,6 +14,11 @@
 لە `web/config.js` تەنها `mail` (ئیمەیڵی پەیوەندی) ماوە.
 ناسنامەی ئەپەکە `com.danaideaup.qalakan` ە (`capacitor.config.json`). ئەگەر دەتەوێت بیگۆڕیت، پێش بڵاوکردنەوە بیکە، چونکە دواتر ناگۆڕدرێت.
 
+### کۆدی ئیمەیڵ
+1. لە Authentication > Emails > SMTP Settings خزمەتگوزارییەکی ئیمەیڵ دابنێ.
+2. لە Emails > Templates، ناوەڕۆکی `supabase/emails/confirm.html` لە **Confirm sign up** و `recovery.html` لە **Reset password** دابنێ. `{{ .Token }}` دەبێت تێیدا بمێنێت.
+3. پاشان **Confirm email** کارا بکە. یارییەکە خۆی داوای کۆد دەکات.
+
 ## ٣. تاقیکردنەوە لەسەر کۆمپیوتەر (Node 22)
 ```
 npm install

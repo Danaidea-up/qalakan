@@ -69,9 +69,12 @@
     },
     signUp: async (email, password, name, avatar) => {
       const d = await ok(sb.auth.signUp({ email, password, options: { data: { name, avatar }, emailRedirectTo: home } }));
-      return d.session ? come(d.session) : null; // null: the address must be confirmed first
+      if (!d.session && d.user && d.user.identities && !d.user.identities.length) throw { code: 'user_already_exists' };
+      return d.session ? come(d.session) : null; // null: the emailed code is needed first
     },
     signIn: async (email, password) => come((await ok(sb.auth.signInWithPassword({ email, password }))).session),
+    resend: email => ok(sb.auth.resend({ type: 'signup', email })),
+    verify: async (email, token, type) => { const d = await ok(sb.auth.verifyOtp({ email, token, type })); return type === 'recovery' ? true : come(d.session); },
     forgot: email => ok(sb.auth.resetPasswordForEmail(email, { redirectTo: home })),
     setPassword: async password => { await ok(sb.auth.updateUser({ password })); recovery = false; history.replaceState(null, '', location.pathname); return come((await sb.auth.getSession()).data.session); },
     email: async () => (await sb.auth.getSession()).data.session?.user.email || '',
