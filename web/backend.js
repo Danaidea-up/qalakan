@@ -1,20 +1,19 @@
-/* Connects the game to Supabase: silent sign-in, saved progress, ratings, and live rooms.
+/* Connects the game to Supabase: email accounts, saved progress, ratings, and live rooms.
    The game asks for window.claude.use('room'); here that room is a Supabase Realtime channel. */
 (() => {
   const C = window.GAME_CONFIG || {};
   if (!C.url || !C.key || !window.supabase) return; // no server set: the game still works against the computer
-  const sb = supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }, realtime: { params: { eventsPerSecond: 20 } } });
+  const sb = supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }, realtime: { params: { eventsPerSecond: 20 } } });
   const me = Math.random().toString(36).slice(2, 12).padEnd(10, '0');
   const ok = async q => { const { data, error } = await q; if (error) throw error; return data; };
   const quiet = p => p.catch(e => console.warn('server', e && e.message));
 
-  const signedIn = (async () => {
-    let { data: { session } } = await sb.auth.getSession();
-    if (!session) ({ session } = await ok(sb.auth.signInAnonymously()));
-    await sb.realtime.setAuth(session.access_token);
-    return session.user.id;
-  })();
-  signedIn.catch(e => console.warn('sign-in', e && e.message));
+  // Set once the player has come through the door (auth.js). Everything below waits for it.
+  let letIn, uid = null, recovery = /type=recovery/.test(location.hash);
+  const signedIn = new Promise(r => letIn = r);
+  sb.auth.onAuthStateChange((ev, ses) => { if (ev === 'PASSWORD_RECOVERY') recovery = true; if (ses && ses.access_token) setTimeout(() => sb.realtime.setAuth(ses.access_token), 0); });
+  const come = async ses => { uid = ses.user.id; await sb.realtime.setAuth(ses.access_token); letIn(uid); return uid; };
+  const home = C.link || location.origin + location.pathname;
 
   // One channel. The lobby keeps its state in presence (slow, survives late joiners);
   // a match sends its whole state by broadcast (fast) and answers "who is here?" when someone arrives.
@@ -56,11 +55,29 @@
     });
   }
 
-  let saveT = 0, prof = '';
+  let saveT = 0, prof = '', pend = null;
+  const store = async () => { clearTimeout(saveT); const data = pend; pend = null; if (data) await ok(sb.from('saves').upsert({ user_id: await signedIn, data, updated_at: new Date().toISOString() })); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && pend) quiet(store()); });
   window.BACKEND = {
     link: C.link || (location.protocol.startsWith('http') && !window.Capacitor?.isNativePlatform?.() ? location.origin + location.pathname : ''),
-    load: async () => { const id = await signedIn; const r = await ok(sb.from('saves').select('data').eq('user_id', id).maybeSingle()); return r && r.data; },
-    save: data => { clearTimeout(saveT); saveT = setTimeout(() => quiet((async () => { const id = await signedIn; await ok(sb.from('saves').upsert({ user_id: id, data, updated_at: new Date().toISOString() })); })()), 4000); },
+    session: async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user.is_anonymous) { await sb.auth.signOut({ scope: 'local' }); return { id: null }; }
+      if (!session) return { id: null };
+      if (recovery) return { id: null, recovery: true };
+      return { id: await come(session) };
+    },
+    signUp: async (email, password, name, avatar) => {
+      const d = await ok(sb.auth.signUp({ email, password, options: { data: { name, avatar }, emailRedirectTo: home } }));
+      return d.session ? come(d.session) : null; // null: the address must be confirmed first
+    },
+    signIn: async (email, password) => come((await ok(sb.auth.signInWithPassword({ email, password }))).session),
+    forgot: email => ok(sb.auth.resetPasswordForEmail(email, { redirectTo: home })),
+    setPassword: async password => { await ok(sb.auth.updateUser({ password })); recovery = false; history.replaceState(null, '', location.pathname); return come((await sb.auth.getSession()).data.session); },
+    email: async () => (await sb.auth.getSession()).data.session?.user.email || '',
+    signOut: async () => { try { await store(); } catch (e) {} await sb.auth.signOut({ scope: 'local' }); },
+    load: async () => { const id = await signedIn; const [s, p] = await Promise.all([ok(sb.from('saves').select('data').eq('user_id', id).maybeSingle()), ok(sb.from('profiles').select('name,avatar').eq('id', id).maybeSingle())]); return { id, data: s && s.data, profile: p }; },
+    save: data => { pend = data; clearTimeout(saveT); saveT = setTimeout(() => quiet(store()), 4000); },
     profile: (name, avatar) => { const k = name + '|' + avatar; if (k === prof) return; prof = k; quiet((async () => { const id = await signedIn; await ok(sb.from('profiles').update({ name: name.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 14) || 'یاریزان', avatar }).eq('id', id)); })()); },
     match: (id, role) => quiet(signedIn.then(() => ok(sb.rpc('join_match', { p_id: id, p_role: role })))),
     report: (id, r) => quiet(ok(sb.rpc('report_match', { p_id: id, p_r: r }))),

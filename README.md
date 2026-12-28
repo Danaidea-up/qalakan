@@ -4,7 +4,7 @@
 
 ## ١. سێرڤەر
 پڕۆژەی Supabase ی `sharri-qalakan` (فرانکفۆرت) دروست کراوە، خشتەکان دانراون و `web/config.js` پڕ کراوەتەوە. دوو شت لە داشبۆرد ماون:
-1. Authentication > Sign In / Providers: **Allow anonymous sign-ins** کارا بکە. بەبێ ئەمە ئۆنلاین کار ناکات.
+1. Authentication > Sign In / Providers: **Email** کارا بێت و **Allow anonymous sign-ins** کوژاوە بێت. تا SMTP دانەنرێت، **Confirm email** یش بکوژێنەوە، چونکە Supabase بەبێ SMTP ئیمەیڵ بۆ یاریزانان نانێرێت.
 2. Realtime > Settings: **Allow public access** بکوژێنەوە.
 
 پلانی Free پڕۆژەی بێ چالاکی دەوەستێنێت؛ ئەگەر وەستا، لە داشبۆردەوە Restore بکە.
@@ -43,7 +43,7 @@ Mac و Xcode 26 و هەژماری Apple Developer پێویستن: `npm run ios` 
 ## ٧. فرۆشگاکان
 وێنەکان لە `store/` دان: ئایکۆن، وێنەی سەرەکی 1024x500، و ٤ وێنەی یارییەکە. App Store قەبارەی تایبەتی خۆی دەوێت، بۆیە لە Simulator وێنە بگرە.
 لینکی تایبەتمەندی: `privacy.html` لەسەر وێبسایتەکەت.
-Data safety: User IDs، نازناو و پێشکەوتنی یاری؛ سڕینەوە لەناو ئەپەکەدا هەیە؛ ڕیکلام و کڕین نییە.
+Data safety: ئیمەیڵ، User IDs، نازناو و پێشکەوتنی یاری؛ سڕینەوە لەناو ئەپەکەدا هەیە؛ ڕیکلام و کڕین نییە.
 
 ## فایلەکان
 - `game/` یارییەکە · `web/backend.js` پەیوەندی بە سێرڤەر · `web/config.js` ڕێکخستن
