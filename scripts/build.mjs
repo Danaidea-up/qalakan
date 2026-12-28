@@ -11,7 +11,7 @@ if (existsSync(F)) for (const w of [500, 700, 900]) for (const [s, r] of [['arab
 writeFileSync('www/fonts/fonts.css', css);
 const { SUPABASE_URL: url, SUPABASE_KEY: key, GAME_LINK: link, CONTACT_MAIL: mail } = process.env;
 if (url && key) writeFileSync('www/config.js', 'window.GAME_CONFIG = ' + JSON.stringify({ url, key, link: link || '', mail: mail || '' }) + ';\n');
-const cfg = readFileSync('www/config.js', 'utf8');
+const cfg = readFileSync('www/config.js', 'utf8').replace(/(^|\s)\/\/.*$/gm, ''); // values only, not the comments
 if (/service_role|sb_secret_/.test(cfg)) { console.error('STOP: config holds a secret key. Use the publishable (anon) key.'); process.exit(1); }
 const jwt = cfg.match(/eyJ[\w-]+\.([\w-]+)\./); if (jwt && /service_role/.test(Buffer.from(jwt[1], 'base64url').toString())) { console.error('STOP: this is the service_role key. Use the publishable (anon) key.'); process.exit(1); }
 if (!/url["']?\s*:\s*["']https:/.test(cfg)) console.warn('NOTE: no Supabase address yet, so online play is off. Fill in web/config.js.');
